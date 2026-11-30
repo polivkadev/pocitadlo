@@ -26,6 +26,7 @@ export default function ResultsScreen({
 
       <div>
         <p className={`text-2xl font-extrabold ${level.color}`}>{level.name}</p>
+        <p className="text-sm text-slate-400">{level.subtitle}</p>
         <h1 className="text-5xl font-extrabold text-slate-700 mt-1">Hotovo!</h1>
       </div>
 

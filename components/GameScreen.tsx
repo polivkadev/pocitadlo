@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { LEVELS, Question } from "@/lib/levels";
+import { LEVELS, Question, wrongText } from "@/lib/levels";
 import { useTimer, formatTime } from "@/lib/timer";
 import NumberKeypad from "./NumberKeypad";
 import { track } from "@/lib/track";
@@ -9,6 +9,11 @@ interface Props {
   levelId: string;
   onComplete: (seconds: number, mistakes: number, wrong: string[]) => void;
   onBack: () => void;
+}
+
+// "-" is stored and logged as a plain hyphen; show a real minus sign.
+function sign(op: Question["op"]) {
+  return op === "-" ? "−" : op;
 }
 
 export default function GameScreen({ levelId, onComplete, onBack }: Props) {
@@ -47,7 +52,7 @@ export default function GameScreen({ levelId, onComplete, onBack }: Props) {
         }
       }, 400);
     } else {
-      setWrong((w) => [...w, `${q.a}${q.op}${q.b}=${userAnswer}`]);
+      setWrong((w) => [...w, wrongText(q, userAnswer)]);
       setShake(true);
       setFlash("wrong");
       setTimeout(() => {
@@ -82,6 +87,14 @@ export default function GameScreen({ levelId, onComplete, onBack }: Props) {
       ? "bg-red-100 border-red-400"
       : "bg-white border-slate-200";
 
+  const answerBox = (
+    <div
+      className={`${q.missing ? "w-28" : "w-36"} h-20 shrink-0 rounded-2xl border-2 flex items-center justify-center text-5xl font-extrabold text-slate-700 transition-colors ${answerBg}`}
+    >
+      {input || <span className="text-slate-300">?</span>}
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-amber-50 flex flex-col">
       <header className="flex items-center px-5 pt-10 pb-4 gap-3">
@@ -92,7 +105,10 @@ export default function GameScreen({ levelId, onComplete, onBack }: Props) {
         >
           ←
         </button>
-        <h2 className={`text-xl font-extrabold ${level.color}`}>{level.name}</h2>
+        <div>
+          <h2 className={`text-xl font-extrabold leading-tight ${level.color}`}>{level.name}</h2>
+          <p className="text-xs text-slate-400">{level.subtitle}</p>
+        </div>
         <div className="ml-auto flex items-center gap-1 text-slate-500 text-sm font-mono">
           🕐 {formatTime(elapsed)}
         </div>
@@ -111,19 +127,30 @@ export default function GameScreen({ levelId, onComplete, onBack }: Props) {
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center px-5 gap-6">
-        <div
-          className={`text-7xl font-extrabold text-slate-700 tracking-tight transition-all ${
-            shake ? "animate-shake" : ""
-          }`}
-        >
-          {q.a} {q.op} {q.b}
-        </div>
-
-        <div
-          className={`w-36 h-20 rounded-2xl border-2 flex items-center justify-center text-5xl font-extrabold text-slate-700 transition-colors ${answerBg}`}
-        >
-          {input || <span className="text-slate-300">?</span>}
-        </div>
+        {q.missing ? (
+          <div
+            className={`flex items-center gap-3 text-5xl sm:text-6xl font-extrabold text-slate-700 tracking-tight ${
+              shake ? "animate-shake" : ""
+            }`}
+          >
+            {q.missing === "a" ? answerBox : <span>{q.a}</span>}
+            <span>{sign(q.op)}</span>
+            {q.missing === "b" ? answerBox : <span>{q.b}</span>}
+            <span>=</span>
+            <span>{q.result}</span>
+          </div>
+        ) : (
+          <>
+            <div
+              className={`text-7xl font-extrabold text-slate-700 tracking-tight transition-all ${
+                shake ? "animate-shake" : ""
+              }`}
+            >
+              {q.a} {sign(q.op)} {q.b}
+            </div>
+            {answerBox}
+          </>
+        )}
 
         <NumberKeypad
           onDigit={(d) => setInput((prev) => (prev.length < 3 ? prev + d : prev))}

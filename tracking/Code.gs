@@ -7,11 +7,30 @@ const REPORT_HOUR = 19; // daily email on the first check after 19:00 (checks ru
 const SHEET = "events";
 const HEADER = ["received", "ts", "session", "version", "type", "level", "seconds", "mistakes", "question", "best", "wrong"];
 const TYPES = ["open", "start", "finish", "quit"];
+// Names for the email. Keep in step with lib/levels.ts; a level missing here is
+// still stored and shows up in the email under its id.
 const LEVEL_NAMES = {
   level1: "Level 1 (+/− do 10)",
   level2: "Level 2 (+/− 10–20)",
   level3: "Level 3 (přes 10)",
+  level4: "Level 4 (desítky)",
+  level5: "Level 5 (do 100 bez přechodu)",
+  level6: "Level 6 (do 100 přes desítku)",
+  level7: "Level 7 (kolik chybí?)",
+  level8: "Level 8 (dvojciferná)",
+  level9: "Level 9 (dvojciferná přes desítku)",
+  level10: "Level 10 (velký mix do 100)",
+  nasobilka1: "Násobilka 1 (× 2, 5, 10)",
+  nasobilka2: "Násobilka 2 (: 2, 5, 10)",
+  nasobilka3: "Násobilka 3 (× 3, 4)",
+  nasobilka4: "Násobilka 4 (: 3, 4)",
+  nasobilka5: "Násobilka 5 (× 6, 7)",
+  nasobilka6: "Násobilka 6 (× 8, 9)",
+  nasobilka7: "Násobilka 7 (: 6–9)",
+  nasobilka8: "Násobilka 8 (celá násobilka)",
 };
+// Any id shaped like a level is accepted, so a new level needs no redeploy.
+const LEVEL_ID = /^[a-z]{1,20}\d{1,3}$/;
 
 function doPost(e) {
   const events = JSON.parse(e.postData.contents);
@@ -26,7 +45,7 @@ function doPost(e) {
       String(ev.session || "").slice(0, 16),
       String(ev.version || "").slice(0, 40),
       ev.type,
-      LEVEL_NAMES[ev.level] ? ev.level : "",
+      LEVEL_ID.test(String(ev.level)) ? ev.level : "",
       Number(ev.seconds) || "",
       ev.mistakes == null ? "" : Number(ev.mistakes) || 0,
       Number(ev.question) || "",
@@ -116,14 +135,15 @@ function dailyReport() {
   const versions = [...new Set(events.map((e) => e.version).filter(String))];
   const playSeconds = [...finished, ...quits].reduce((s, e) => s + (Number(e.seconds) || 0), 0);
 
-  const perLevel = Object.keys(LEVEL_NAMES)
+  const levelIds = [...new Set([...Object.keys(LEVEL_NAMES), ...finished.map((e) => e.level)])];
+  const perLevel = levelIds
     .map((id) => {
       const games = finished.filter((e) => e.level === id);
       if (games.length === 0) return "";
       const times = games.map((e) => Number(e.seconds));
       const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
       const mistakes = games.reduce((s, e) => s + (Number(e.mistakes) || 0), 0);
-      return `<tr><td>${LEVEL_NAMES[id]}</td><td>${games.length}×</td><td>${Math.min(...times)} s</td><td>${avg} s</td><td>${mistakes}</td></tr>`;
+      return `<tr><td>${LEVEL_NAMES[id] || id}</td><td>${games.length}×</td><td>${Math.min(...times)} s</td><td>${avg} s</td><td>${mistakes}</td></tr>`;
     })
     .join("");
 
