@@ -11,3 +11,39 @@
 .animate-shake {
   animation: shake 0.5s ease-in-out;
 }
+
+/* Christmas theme (lib/season.ts) */
+@keyframes snowfall {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(var(--drift, 0px), 110vh, 0) rotate(360deg); }
+}
+
+.snowflake {
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  text-shadow: 0 0 2px rgba(56, 189, 248, 0.6);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake { display: none; }
+}
+
+.candy-cane {
+  background: repeating-linear-gradient(-45deg, #ef4444 0 10px, #ffffff 10px 20px);
+}
+
+@keyframes pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  60% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-pop {
+  animation: pop 0.35s ease-out;
+}
+
+.xmas-bg {
+  background: linear-gradient(180deg, #cfe6fb 0%, #eaf5fe 55%, #ffffff 100%) fixed;
+}

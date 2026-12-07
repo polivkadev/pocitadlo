@@ -4,6 +4,8 @@ import { LEVELS, Question, wrongText } from "@/lib/levels";
 import { useTimer, formatTime } from "@/lib/timer";
 import NumberKeypad from "./NumberKeypad";
 import { track } from "@/lib/track";
+import { useChristmas } from "@/lib/season";
+import { playCorrect, playWrong } from "@/lib/sound";
 
 interface Props {
   levelId: string;
@@ -18,6 +20,7 @@ function sign(op: Question["op"]) {
 
 export default function GameScreen({ levelId, onComplete, onBack }: Props) {
   const level = LEVELS.find((l) => l.id === levelId)!;
+  const christmas = useChristmas();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [current, setCurrent] = useState(0);
   const [input, setInput] = useState("");
@@ -41,6 +44,7 @@ export default function GameScreen({ levelId, onComplete, onBack }: Props) {
     if (!input) return;
     const userAnswer = parseInt(input, 10);
     if (userAnswer === q?.answer) {
+      if (christmas) playCorrect();
       setFlash("correct");
       setTimeout(() => {
         setFlash("");
@@ -52,6 +56,7 @@ export default function GameScreen({ levelId, onComplete, onBack }: Props) {
         }
       }, 400);
     } else {
+      if (christmas) playWrong();
       setWrong((w) => [...w, wrongText(q, userAnswer)]);
       setShake(true);
       setFlash("wrong");
@@ -61,7 +66,7 @@ export default function GameScreen({ levelId, onComplete, onBack }: Props) {
         setInput("");
       }, 600);
     }
-  }, [input, q, current, questions.length, elapsed, wrong, onComplete]);
+  }, [input, q, current, questions.length, elapsed, wrong, onComplete, christmas]);
 
   function handleBack() {
     track({ type: "quit", level: levelId, seconds: elapsed, question: current + 1, mistakes: wrong.length });
@@ -89,14 +94,17 @@ export default function GameScreen({ levelId, onComplete, onBack }: Props) {
 
   const answerBox = (
     <div
-      className={`${q.missing ? "w-28" : "w-36"} h-20 shrink-0 rounded-2xl border-2 flex items-center justify-center text-5xl font-extrabold text-slate-700 transition-colors ${answerBg}`}
+      className={`${q.missing ? "w-28" : "w-36"} h-20 shrink-0 relative rounded-2xl border-2 flex items-center justify-center text-5xl font-extrabold text-slate-700 transition-colors ${answerBg}`}
     >
       {input || <span className="text-slate-300">?</span>}
+      {christmas && flash === "correct" && (
+        <span className="animate-pop absolute -top-5 -right-5 text-4xl">⭐</span>
+      )}
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-amber-50 flex flex-col">
+    <div className={`min-h-screen flex flex-col ${christmas ? "relative z-10" : "bg-amber-50"}`}>
       <header className="flex items-center px-5 pt-10 pb-4 gap-3">
         <button
           onClick={handleBack}
@@ -118,9 +126,9 @@ export default function GameScreen({ levelId, onComplete, onBack }: Props) {
         <p className="text-slate-400 text-sm font-semibold">
           {current + 1} / {questions.length}
         </p>
-        <div className="mt-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+        <div className={`mt-1 ${christmas ? "h-3 bg-white/80" : "h-2 bg-slate-200"} rounded-full overflow-hidden`}>
           <div
-            className="h-full rounded-full transition-all duration-300 bg-amber-400"
+            className={`h-full rounded-full transition-all duration-300 ${christmas ? "candy-cane" : "bg-amber-400"}`}
             style={{ width: `${(current / questions.length) * 100}%` }}
           />
         </div>

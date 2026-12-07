@@ -1,5 +1,6 @@
 "use client";
 import { LEVELS } from "@/lib/levels";
+import { useChristmas } from "@/lib/season";
 
 interface Props {
   levelId: string;
@@ -19,10 +20,11 @@ export default function ResultsScreen({
   onBack,
 }: Props) {
   const level = LEVELS.find((l) => l.id === levelId)!;
+  const christmas = useChristmas();
 
   return (
-    <div className="min-h-screen bg-amber-50 flex flex-col items-center justify-center px-6 text-center gap-6">
-      <div className="text-8xl">🎉</div>
+    <div className={`min-h-screen ${christmas ? "relative z-10" : "bg-amber-50"} flex flex-col items-center justify-center px-6 text-center gap-6`}>
+      <div className="text-8xl animate-pop">{christmas ? (isNewBest ? "🎁" : "🎅") : "🎉"}</div>
 
       <div>
         <p className={`text-2xl font-extrabold ${level.color}`}>{level.name}</p>
@@ -57,7 +59,7 @@ export default function ResultsScreen({
         </button>
         <button
           onClick={onRetry}
-          className="flex-1 py-4 rounded-2xl bg-amber-400 border-2 border-amber-500 text-white font-bold text-lg active:scale-95 transition-transform shadow-sm"
+          className={`flex-1 py-4 rounded-2xl border-2 text-white ${christmas ? "bg-red-500 border-red-600" : "bg-amber-400 border-amber-500"} font-bold text-lg active:scale-95 transition-transform shadow-sm`}
         >
           Znovu
         </button>
